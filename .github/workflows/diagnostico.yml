@@ -1,0 +1,66 @@
+
+name: Diagnostico GoldInput
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/diagnostico.yml'
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verificar arquivos do GoldInput
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          arquivo = Path(
+              "GoldInput-by-Miguel-v1.0-interface-blue.zip"
+          )
+
+          if not arquivo.exists():
+              raise SystemExit("ZIP do GoldInput não encontrado!")
+
+          with zipfile.ZipFile(arquivo) as z:
+              erro = z.testzip()
+
+              if erro:
+                  raise SystemExit(f"Arquivo danificado: {erro}")
+
+              nomes = z.namelist()
+
+              print("ZIP aberto corretamente!")
+              print("Arquivos encontrados:", len(nomes))
+
+              for item in nomes:
+                  if item.endswith((
+                      "build.py",
+                      "build_installer.py",
+                      "index.html",
+                      "main.yml"
+                  )):
+                      print("Encontrado:", item)
+
+              loader = any(
+                  item.endswith("goldinput_loader.prx")
+                  for item in nomes
+              )
+
+              print("Loader PRX incluído:", loader)
+
+              print("Diagnóstico concluído.")
+          PY
+          
